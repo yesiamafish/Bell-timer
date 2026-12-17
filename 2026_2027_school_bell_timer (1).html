@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026–2027 School Bell Timer (+1 Min Ahead)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Smooth scrollbar for schedule pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Dynamic Google Font applied via CSS variable */
+    body {
+      font-family: var(--app-font, 'Inter'), system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500/30 relative">
+  <!-- Custom Background Layers -->
+  <div id="customBgLayer" class="fixed inset-0 -z-20 pointer-events-none bg-center bg-no-repeat transition-all duration-300 hidden"></div>
+  <div id="customBgOverlay" class="fixed inset-0 -z-10 pointer-events-none transition-all duration-300 hidden"></div>
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-24 relative" style="padding-bottom: 84px;">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+            School Bell Timer
+          </h1>
+          <span
+            id="offsetBadge"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+            Running 1 min ahead
+          </span>
+        </div>
+        <p id="dateSubtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          2026–2027 Schedule • Loading date...
+        </p>
+      </div>
+
+      <!-- Controls: Bell Chime & Dark/Light Mode -->
+      <div class="flex items-center gap-2">
+        <button
+          id="soundToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm"
+          title="Toggle bell chime when period ends"
+        >
+          <svg id="soundIconOn" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <svg id="soundIconOff" class="w-4 h-4 text-slate-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+          <span id="soundLabel">Chime On</span>
+        </button>
+
+        <button
+          id="testChimeBtn"
+          type="button"
+          class="hidden sm:inline-flex items-center px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm text-slate-600 dark:text-slate-300"
+          title="Test bell sound"
+        >
+          Test Bell
+        </button>
+
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm"
+          aria-label="Toggle dark/light mode"
+        >
+          <svg id="themeIconSun" class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="themeIconMoon" class="w-5 h-5 text-slate-600 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Schedule Selector Pills -->
+    <div class="mb-6">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Schedule View
+        </span>
+        <button
+          id="autoDetectBtn"
+          type="button"
+          class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline hidden"
+        >
+          Return to Auto-Detected Schedule
+        </button>
+      </div>
+      <div id="schedulePills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Live Timer, Clock Offset, Status -->
+      <section class="lg:col-span-5 flex flex-col gap-6">
+        <!-- Countdown Hero Card -->
+        <div class="relative overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-7">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <span
+              id="statusPill"
+              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
+            >
+              In Session
+            </span>
+            <span id="currentRangeBadge" class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+              --:-- – --:--
+            </span>
+          </div>
+
+          <h2 id="currentPeriodName" class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-1">
+            Loading...
+          </h2>
+          <p id="currentSubtext" class="text-sm text-slate-500 dark:text-slate-400 mb-6">
+            Time remaining until next bell
+          </p>
+
+          <!-- Massive Countdown -->
+          <div class="mb-6">
+            <div
+              id="countdownDisplay"
+              class="text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white leading-none"
+            >
+              00:00
+            </div>
+            <div id="countdownLabel" class="text-xs font-medium text-slate-400 mt-2">
+              Minutes : Seconds
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="mb-6">
+            <div class="flex justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5 tabular-nums">
+              <span id="elapsedLabel">0% elapsed</span>
+              <span id="remainingLabel">0 min left</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div
+                id="progressBar"
+                class="h-full rounded-full bg-indigo-500 transition-all duration-500 ease-out"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Up Next Box -->
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/50">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Up Next
+              </div>
+              <div id="nextPeriodName" class="text-sm font-bold text-slate-900 dark:text-slate-100">
+                —
+              </div>
+            </div>
+            <div id="nextPeriodTime" class="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+              —
+            </div>
+          </div>
+        </div>
+
+        <!-- Bell Clock & Offset Control Card -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6">
+          <div class="flex items-baseline justify-between gap-2 mb-4">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Adjusted Bell Time
+              </div>
+              <div id="bellClockDisplay" class="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight mt-0.5">
+                --:--:--
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] font-medium text-slate-400">Real System Time</div>
+              <div id="realClockDisplay" class="text-sm font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                --:--:--
+              </div>
+            </div>
+          </div>
+
+          <!-- Offset Controls -->
+          <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                Clock Offset Adjustment
+              </span>
+              <span id="offsetValueLabel" class="text-xs font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                +1m 00s
+              </span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button data-offset-delta="-60" class="offset-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                -1m
+              </button>
+              <button data-offset-delta="-10" class="offset-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                -10s
+              </button>
+              <button id="resetOffsetBtn" class="py-2 rounded-xl text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-500/30 transition-colors">
+                Reset
+              </button>
+              <button data-offset-delta="10" class="offset-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                +10s
+              </button>
+              <button data-offset-delta="60" class="offset-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                +1m
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Full-Day Schedule Table -->
+      <section class="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="scheduleTitle" class="text-base sm:text-lg font-bold tracking-tight">
+              Monday / Friday (Regular)
+            </h3>
+            <p id="scheduleMeta" class="text-xs text-slate-500 dark:text-slate-400">
+              Auto-detected for today
+            </p>
+          </div>
+          <!-- Color Legend -->
+          <div class="flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span class="flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Class
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Break
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Advisory/Tutorial
+            </span>
+          </div>
+        </div>
+
+        <div class="divide-y divide-slate-100 dark:divide-slate-800/80" id="scheduleTableBody">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle Footer Note -->
+    <footer class="mt-8 text-center text-xs text-slate-400 dark:text-slate-500">
+      Special dates (Early Release &amp; Minimum Days) are automatically detected using the adjusted bell clock date.
+    </footer>
+  </div>
+
+  <!-- Fixed Floating Bottom Settings Button -->
+  <button
+    id="settingsBtn"
+    type="button"
+    style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1000;"
+    class="inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-500/30 border border-indigo-400/30 backdrop-blur-md transition-all active:scale-95"
+    aria-label="Open Settings"
+    title="Settings"
+  >
+    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+    <span>Settings</span>
+  </button>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6">
+    <!-- Backdrop -->
+    <div id="settingsBackdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"></div>
+
+    <!-- Modal Panel -->
+    <div class="relative w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight">Settings</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Customize fonts, background, and auto-save</p>
+        </div>
+        <button
+          id="closeSettingsBtn"
+          type="button"
+          class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          aria-label="Close Settings"
+        >
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-6">
+        <!-- 1. Google Fonts Changer -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Font Family (Google Fonts)</h3>
+            <span id="currentFontBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+              Inter
+            </span>
+          </div>
+
+          <!-- Search or Type Any Font -->
+          <div class="flex gap-2">
+            <input
+              id="fontSearchInput"
+              type="text"
+              placeholder="Search or type any Google Font (e.g. Poppins, Orbitron)..."
+              class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              id="applyCustomFontBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shrink-0"
+            >
+              Load
+            </button>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div id="fontCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" data-cat="All" class="font-cat-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white shrink-0">All</button>
+            <button type="button" data-cat="Sans" class="font-cat-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0">Sans</button>
+            <button type="button" data-cat="Serif" class="font-cat-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0">Serif</button>
+            <button type="button" data-cat="Display" class="font-cat-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0">Display</button>
+            <button type="button" data-cat="Mono" class="font-cat-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0">Mono</button>
+            <button type="button" data-cat="Handwriting" class="font-cat-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0">Handwriting</button>
+          </div>
+
+          <!-- Font Suggestions List -->
+          <div id="fontList" class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto p-1 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Live Preview Line -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/50">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Preview</div>
+            <div id="fontPreviewText" class="text-base font-bold tabular-nums">
+              12:34:56 PM • 1st Period in session
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-slate-100 dark:border-slate-800" />
+
+        <!-- 2. Custom Background Image -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Custom Background</h3>
+            <button
+              id="removeBgBtn"
+              type="button"
+              class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline hidden"
+            >
+              Remove Background
+            </button>
+          </div>
+
+          <!-- Upload Input & Preview -->
+          <div class="flex items-center gap-3">
+            <label
+              for="bgFileInput"
+              class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              Upload Image
+            </label>
+            <input id="bgFileInput" type="file" accept="image/*" class="hidden" />
+
+            <div id="bgThumbnailWrap" class="hidden w-16 h-10 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
+              <img id="bgThumbnail" src="" alt="Background preview" class="w-full h-full object-cover" />
+            </div>
+          </div>
+
+          <!-- Error / Info Notice for Large Images -->
+          <p id="bgNotice" class="hidden text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-xl px-3 py-2"></p>
+
+          <!-- Styling Sliders & Fit -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600 dark:text-slate-400">Overlay Dimness</span>
+                <span id="bgOverlayVal" class="tabular-nums font-semibold">40%</span>
+              </div>
+              <input id="bgOverlaySlider" type="range" min="0" max="90" value="40" class="w-full accent-indigo-600" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600 dark:text-slate-400">Background Blur</span>
+                <span id="bgBlurVal" class="tabular-nums font-semibold">0px</span>
+              </div>
+              <input id="bgBlurSlider" type="range" min="0" max="20" value="0" class="w-full accent-indigo-600" />
+            </div>
+          </div>
+
+          <div>
+            <label for="bgFitSelect" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              Image Fit
+            </label>
+            <select
+              id="bgFitSelect"
+              class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="cover">Cover (Fill screen)</option>
+              <option value="contain">Contain (Show full image)</option>
+              <option value="tile">Tile (Repeat pattern)</option>
+            </select>
+          </div>
+        </section>
+
+        <hr class="border-slate-100 dark:border-slate-800" />
+
+        <!-- 3. Auto-Save & Reset -->
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <label class="flex items-center gap-3 cursor-pointer select-none">
+            <input id="autoSaveToggle" type="checkbox" class="sr-only peer" checked />
+            <div class="relative w-10 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+            <div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white">Auto-save settings</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">Persist font, background &amp; timer preferences</div>
+            </div>
+          </label>
+
+          <button
+            id="resetAllSettingsBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 border border-rose-200 dark:border-rose-500/20 transition-colors"
+          >
+            Reset All Settings
+          </button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Save Toast -->
+  <div
+    id="saveToast"
+    class="fixed bottom-5 right-5 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-lg"
+  >
+    <span class="text-emerald-400 dark:text-emerald-600">✓</span>
+    Saved
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SCHEDULE DATA (2026-2027 Exact Times)
+    // =========================================================================
+    const SCHEDULES = {
+      monFri: {
+        id: 'monFri',
+        shortLabel: 'Mon / Fri',
+        title: 'Monday / Friday (Regular)',
+        periods: [
+          { name: '0 Period', start: '7:20', end: '8:10', type: 'class' },
+          { name: '1st Period', start: '8:15', end: '9:05', type: 'class' },
+          { name: '2nd Period', start: '9:09', end: '9:59', type: 'class' },
+          { name: 'Nutrition', start: '9:59', end: '10:09', type: 'break' },
+          { name: 'Advisory', start: '10:13', end: '10:33', type: 'support' },
+          { name: '3rd Period', start: '10:33', end: '11:23', type: 'class' },
+          { name: '4th Period', start: '11:27', end: '12:17', type: 'class' },
+          { name: 'Lunch', start: '12:17', end: '12:52', type: 'break' },
+          { name: '5th Period', start: '12:56', end: '13:46', type: 'class' },
+          { name: '6th Period', start: '13:50', end: '14:40', type: 'class' },
+        ],
+      },
+      tueThu: {
+        id: 'tueThu',
+        shortLabel: 'Tue / Thu',
+        title: 'Tuesday / Thursday (Tutorial)',
+        periods: [
+          { name: '0 Period', start: '7:20', end: '8:08', type: 'class' },
+          { name: '1st Period', start: '8:15', end: '9:03', type: 'class' },
+          { name: '2nd Period', start: '9:07', end: '9:55', type: 'class' },
+          { name: 'Nutrition', start: '9:55', end: '10:05', type: 'break' },
+          { name: 'Tutorial', start: '10:09', end: '10:39', type: 'support' },
+          { name: '3rd Period', start: '10:43', end: '11:31', type: 'class' },
+          { name: '4th Period', start: '11:35', end: '12:23', type: 'class' },
+          { name: 'Lunch', start: '12:23', end: '12:56', type: 'break' },
+          { name: '5th Period', start: '13:00', end: '13:48', type: 'class' },
+          { name: '6th Period', start: '13:52', end: '14:40', type: 'class' },
+        ],
+      },
+      wed: {
+        id: 'wed',
+        shortLabel: 'Wednesday',
+        title: 'Wednesday (Collaboration)',
+        periods: [
+          { name: '0 Period', start: '7:20', end: '8:00', type: 'class' },
+          { name: '1st Period', start: '9:15', end: '9:55', type: 'class' },
+          { name: '2nd Period', start: '9:59', end: '10:39', type: 'class' },
+          { name: 'Nutrition', start: '10:39', end: '10:49', type: 'break' },
+          { name: 'Advisory', start: '10:53', end: '11:13', type: 'support' },
+          { name: '3rd Period', start: '11:13', end: '11:53', type: 'class' },
+          { name: '4th Period', start: '11:57', end: '12:37', type: 'class' },
+          { name: 'Lunch', start: '12:37', end: '13:12', type: 'break' },
+          { name: '5th Period', start: '13:16', end: '13:56', type: 'class' },
+          { name: '6th Period', start: '14:00', end: '14:40', type: 'class' },
+        ],
+      },
+      earlyAdvisory: {
+        id: 'earlyAdvisory',
+        shortLabel: 'ER Advisory',
+        title: 'Early Release – Advisory (M/W/F)',
+        dates: ['2026-08-21', '2027-03-19'],
+        periods: [
+          { name: '0 Period', start: '7:20', end: '8:00', type: 'class' },
+          { name: '1st Period', start: '8:15', end: '8:56', type: 'class' },
+          { name: '2nd Period', start: '9:00', end: '9:41', type: 'class' },
+          { name: 'Nutrition', start: '9:41', end: '9:51', type: 'break' },
+          { name: 'Advisory', start: '9:55', end: '10:20', type: 'support' },
+          { name: '3rd Period', start: '10:20', end: '11:01', type: 'class' },
+          { name: '4th Period', start: '11:05', end: '11:46', type: 'class' },
+          { name: 'Lunch', start: '11:46', end: '12:16', type: 'break' },
+          { name: '5th Period', start: '12:20', end: '13:00', type: 'class' },
+          { name: '6th Period', start: '13:04', end: '13:44', type: 'class' },
+        ],
+      },
+      earlyTutorial: {
+        id: 'earlyTutorial',
+        shortLabel: 'ER Tutorial',
+        title: 'Early Release – Tutorial (T/Th)',
+        dates: ['2026-10-06', '2026-10-08', '2026-10-27', '2027-02-23', '2027-03-18'],
+        periods: [
+          { name: '0 Period', start: '7:20', end: '7:58', type: 'class' },
+          { name: '1st Period', start: '8:15', end: '8:53', type: 'class' },
+          { name: '2nd Period', start: '8:57', end: '9:35', type: 'class' },
+          { name: 'Nutrition', start: '9:35', end: '9:45', type: 'break' },
+          { name: 'Tutorial', start: '9:49', end: '10:19', type: 'support' },
+          { name: '3rd Period', start: '10:23', end: '11:01', type: 'class' },
+          { name: '4th Period', start: '11:05', end: '11:43', type: 'class' },
+          { name: 'Lunch', start: '11:43', end: '12:16', type: 'break' },
+          { name: '5th Period', start: '12:20', end: '12:58', type: 'class' },
+          { name: '6th Period', start: '13:02', end: '13:40', type: 'class' },
+        ],
+      },
+      minimum: {
+        id: 'minimum',
+        shortLabel: 'Minimum Day',
+        title: 'Minimum Day',
+        dates: [
+          '2026-08-05',
+          '2026-11-20',
+          '2026-12-17',
+          '2026-12-18',
+          '2027-03-26',
+          '2027-05-26',
+          '2027-05-27',
+          '2027-05-28',
+        ],
+        periods: [
+          { name: '0 Period', start: '7:20', end: '7:53', type: 'class' },
+          { name: '1st Period', start: '8:15', end: '8:48', type: 'class' },
+          { name: '2nd Period', start: '8:52', end: '9:25', type: 'class' },
+          { name: '3rd Period', start: '9:29', end: '10:02', type: 'class' },
+          { name: '4th Period', start: '10:06', end: '10:39', type: 'class' },
+          { name: 'Extended Nutrition', start: '10:39', end: '10:59', type: 'break' },
+          { name: '5th Period', start: '11:03', end: '11:36', type: 'class' },
+          { name: '6th Period', start: '11:40', end: '12:13', type: 'class' },
+        ],
+      },
+    };
+
+    const SCHEDULE_ORDER = ['monFri', 'tueThu', 'wed', 'earlyAdvisory', 'earlyTutorial', 'minimum'];
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================================
+    const GOOGLE_FONTS = [
+      // Sans
+      { name: 'Inter', cat: 'Sans' },
+      { name: 'Roboto', cat: 'Sans' },
+      { name: 'Open Sans', cat: 'Sans' },
+      { name: 'Poppins', cat: 'Sans' },
+      { name: 'Montserrat', cat: 'Sans' },
+      { name: 'Lato', cat: 'Sans' },
+      { name: 'Nunito', cat: 'Sans' },
+      { name: 'Raleway', cat: 'Sans' },
+      { name: 'Work Sans', cat: 'Sans' },
+      { name: 'DM Sans', cat: 'Sans' },
+      { name: 'Plus Jakarta Sans', cat: 'Sans' },
+      { name: 'Outfit', cat: 'Sans' },
+      { name: 'Rubik', cat: 'Sans' },
+      { name: 'Quicksand', cat: 'Sans' },
+      // Serif
+      { name: 'Playfair Display', cat: 'Serif' },
+      { name: 'Merriweather', cat: 'Serif' },
+      { name: 'Lora', cat: 'Serif' },
+      { name: 'PT Serif', cat: 'Serif' },
+      { name: 'Libre Baskerville', cat: 'Serif' },
+      { name: 'Cormorant Garamond', cat: 'Serif' },
+      { name: 'EB Garamond', cat: 'Serif' },
+      // Display
+      { name: 'Orbitron', cat: 'Display' },
+      { name: 'Bebas Neue', cat: 'Display' },
+      { name: 'Oswald', cat: 'Display' },
+      { name: 'Anton', cat: 'Display' },
+      { name: 'Righteous', cat: 'Display' },
+      { name: 'Fredoka', cat: 'Display' },
+      { name: 'Bangers', cat: 'Display' },
+      // Mono
+      { name: 'JetBrains Mono', cat: 'Mono' },
+      { name: 'Fira Code', cat: 'Mono' },
+      { name: 'Space Mono', cat: 'Mono' },
+      { name: 'IBM Plex Mono', cat: 'Mono' },
+      { name: 'Roboto Mono', cat: 'Mono' },
+      { name: 'Source Code Pro', cat: 'Mono' },
+      // Handwriting
+      { name: 'Pacifico', cat: 'Handwriting' },
+      { name: 'Dancing Script', cat: 'Handwriting' },
+      { name: 'Caveat', cat: 'Handwriting' },
+      { name: 'Shadows Into Light', cat: 'Handwriting' },
+      { name: 'Indie Flower', cat: 'Handwriting' },
+      { name: 'Permanent Marker', cat: 'Handwriting' },
+    ];
+
+    let offsetSeconds = 60; // Default: +1 minute ahead
+    let manualScheduleId = null; // null = auto-detect
+    let soundEnabled = true;
+    let lastPeriodKey = null;
+
+    // New Settings State
+    let autoSaveEnabled = true;
+    let selectedFont = 'Inter';
+    let bgImageDataUrl = '';
+    let bgOverlayOpacity = 40; // 0-90
+    let bgBlurPx = 0; // 0-20
+    let bgFit = 'cover'; // cover | contain | tile
+    let activeFontCategory = 'All';
+    let toastTimer = null;
+
+    function showSaveToast(message = 'Saved') {
+      const toast = document.getElementById('saveToast');
+      if (!toast) return;
+      toast.innerHTML = `<span class="text-emerald-400 dark:text-emerald-600">✓</span> ${message}`;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 1800);
+    }
+
+    function saveAllSettings(force = false) {
+      if (!autoSaveEnabled && !force) return;
+      try {
+        localStorage.setItem('bellAutoSave', String(autoSaveEnabled));
+        localStorage.setItem('bellOffsetSeconds', String(offsetSeconds));
+        localStorage.setItem('bellSoundEnabled', String(soundEnabled));
+        localStorage.setItem('bellTheme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        localStorage.setItem('bellManualSchedule', manualScheduleId || '');
+        localStorage.setItem('bellFont', selectedFont);
+        localStorage.setItem('bellBgOverlay', String(bgOverlayOpacity));
+        localStorage.setItem('bellBgBlur', String(bgBlurPx));
+        localStorage.setItem('bellBgFit', bgFit);
+        if (bgImageDataUrl) {
+          localStorage.setItem('bellBgImage', bgImageDataUrl);
+        } else {
+          localStorage.removeItem('bellBgImage');
+        }
+        showSaveToast('Saved');
+      } catch (e) {
+        const notice = document.getElementById('bgNotice');
+        if (notice) {
+          notice.textContent = 'Image is too large to auto-save in browser storage, but it is still applied for this session.';
+          notice.classList.remove('hidden');
+        }
+      }
+    }
+
+    function loadGoogleFont(fontName) {
+      const cleanName = (fontName || 'Inter').trim();
+      if (!cleanName) return;
+      const linkId = 'dynamic-google-font-' + cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      if (!document.getElementById(linkId)) {
+        const link = document.createElement('link');
+        link.id = linkId;
+        link.rel = 'stylesheet';
+        const encoded = encodeURIComponent(cleanName).replace(/%20/g, '+');
+        link.href = `https://fonts.googleapis.com/css2?family=${encoded}:wght@400;600;700;800&display=swap`;
+        document.head.appendChild(link);
+      }
+      selectedFont = cleanName;
+      document.documentElement.style.setProperty('--app-font', `'${cleanName}'`);
+      const badge = document.getElementById('currentFontBadge');
+      if (badge) badge.textContent = cleanName;
+      const preview = document.getElementById('fontPreviewText');
+      if (preview) preview.style.fontFamily = `'${cleanName}', system-ui, sans-serif`;
+    }
+
+    function applyBackgroundUI() {
+      const layer = document.getElementById('customBgLayer');
+      const overlay = document.getElementById('customBgOverlay');
+      const thumbWrap = document.getElementById('bgThumbnailWrap');
+      const thumb = document.getElementById('bgThumbnail');
+      const removeBtn = document.getElementById('removeBgBtn');
+      const isDark = document.documentElement.classList.contains('dark');
+
+      document.getElementById('bgOverlayVal').textContent = `${bgOverlayOpacity}%`;
+      document.getElementById('bgBlurVal').textContent = `${bgBlurPx}px`;
+      document.getElementById('bgOverlaySlider').value = String(bgOverlayOpacity);
+      document.getElementById('bgBlurSlider').value = String(bgBlurPx);
+      document.getElementById('bgFitSelect').value = bgFit;
+
+      if (bgImageDataUrl) {
+        layer.classList.remove('hidden');
+        overlay.classList.remove('hidden');
+        thumbWrap.classList.remove('hidden');
+        removeBtn.classList.remove('hidden');
+
+        layer.style.backgroundImage = `url("${bgImageDataUrl}")`;
+        layer.style.filter = bgBlurPx > 0 ? `blur(${bgBlurPx}px)` : 'none';
+        layer.style.transform = bgBlurPx > 0 ? 'scale(1.06)' : 'none';
+
+        if (bgFit === 'tile') {
+          layer.style.backgroundSize = 'auto';
+          layer.style.backgroundRepeat = 'repeat';
+        } else {
+          layer.style.backgroundSize = bgFit;
+          layer.style.backgroundRepeat = 'no-repeat';
+        }
+
+        const alpha = (bgOverlayOpacity / 100).toFixed(2);
+        overlay.style.backgroundColor = isDark ? `rgba(2, 6, 23, ${alpha})` : `rgba(248, 250, 252, ${alpha})`;
+        thumb.src = bgImageDataUrl;
+      } else {
+        layer.classList.add('hidden');
+        overlay.classList.add('hidden');
+        thumbWrap.classList.add('hidden');
+        removeBtn.classList.add('hidden');
+        layer.style.backgroundImage = '';
+        thumb.src = '';
+      }
+    }
+
+    function renderFontList() {
+      const list = document.getElementById('fontList');
+      const query = (document.getElementById('fontSearchInput').value || '').trim().toLowerCase();
+      const filtered = GOOGLE_FONTS.filter((f) => {
+        const matchesCat = activeFontCategory === 'All' || f.cat === activeFontCategory;
+        const matchesQuery = !query || f.name.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="col-span-2 text-center py-3 text-xs text-slate-500">Click <strong>Load</strong> to apply "${document.getElementById('fontSearchInput').value}" from Google Fonts.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((f) => {
+          const isActive = f.name.toLowerCase() === selectedFont.toLowerCase();
+          return `<button type="button" data-font="${f.name}" class="text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors border ${
+            isActive
+              ? 'bg-indigo-600 text-white border-indigo-600'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }">${f.name}</button>`;
+        })
+        .join('');
+
+      list.querySelectorAll('button[data-font]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          loadGoogleFont(btn.dataset.font);
+          renderFontList();
+          saveAllSettings();
+        });
+      });
+    }
+
+    // Load saved preferences safely
+    try {
+      const savedAutoSave = localStorage.getItem('bellAutoSave');
+      if (savedAutoSave !== null) {
+        autoSaveEnabled = savedAutoSave === 'true';
+      }
+      const savedOffset = localStorage.getItem('bellOffsetSeconds');
+      if (savedOffset !== null && !Number.isNaN(Number(savedOffset))) {
+        offsetSeconds = Number(savedOffset);
+      }
+      const savedSound = localStorage.getItem('bellSoundEnabled');
+      if (savedSound !== null) {
+        soundEnabled = savedSound === 'true';
+      }
+      const savedTheme = localStorage.getItem('bellTheme');
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+      const savedSchedule = localStorage.getItem('bellManualSchedule');
+      if (savedSchedule && SCHEDULES[savedSchedule]) {
+        manualScheduleId = savedSchedule;
+      }
+      const savedFont = localStorage.getItem('bellFont');
+      if (savedFont) {
+        selectedFont = savedFont;
+      }
+      const savedBg = localStorage.getItem('bellBgImage');
+      if (savedBg) {
+        bgImageDataUrl = savedBg;
+      }
+      const savedOverlay = localStorage.getItem('bellBgOverlay');
+      if (savedOverlay !== null && !Number.isNaN(Number(savedOverlay))) {
+        bgOverlayOpacity = Number(savedOverlay);
+      }
+      const savedBlur = localStorage.getItem('bellBgBlur');
+      if (savedBlur !== null && !Number.isNaN(Number(savedBlur))) {
+        bgBlurPx = Number(savedBlur);
+      }
+      const savedFit = localStorage.getItem('bellBgFit');
+      if (savedFit) {
+        bgFit = savedFit;
+      }
+    } catch (e) {
+      // Ignore storage errors
+    }
+
+    // =========================================================================
+    // 3. TIME & FORMATTING HELPERS
+    // =========================================================================
+    function getAdjustedDate() {
+      return new Date(Date.now() + offsetSeconds * 1000);
+    }
+
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseTimeToSeconds(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 3600 + m * 60;
+    }
+
+    function format12HourTime(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
+    function formatClock(date) {
+      let h = date.getHours();
+      const m = String(date.getMinutes()).padStart(2, '0');
+      const s = String(date.getSeconds()).padStart(2, '0');
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 === 0 ? 12 : h % 12;
+      return `${h}:${m}:${s} ${ampm}`;
+    }
+
+    function formatCountdown(totalSec) {
+      const clamped = Math.max(0, Math.floor(totalSec));
+      const h = Math.floor(clamped / 3600);
+      const m = Math.floor((clamped % 3600) / 60);
+      const s = clamped % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatOffsetLabel(sec) {
+      if (sec === 0) return 'Synced (0s)';
+      const sign = sec > 0 ? '+' : '-';
+      const abs = Math.abs(sec);
+      const m = Math.floor(abs / 60);
+      const s = abs % 60;
+      if (m > 0 && s > 0) return `${sign}${m}m ${String(s).padStart(2, '0')}s`;
+      if (m > 0) return `${sign}${m}m 00s`;
+      return `${sign}${s}s`;
+    }
+
+    function formatBadgeText(sec) {
+      if (sec === 0) return 'Synced with system time';
+      const dir = sec > 0 ? 'ahead' : 'behind';
+      const abs = Math.abs(sec);
+      const m = Math.floor(abs / 60);
+      const s = abs % 60;
+      if (m > 0 && s === 0) return `Running ${m} min ${dir}`;
+      if (m > 0) return `Running ${m}m ${s}s ${dir}`;
+      return `Running ${s}s ${dir}`;
+    }
+
+    function getDurationMinutes(start, end) {
+      return Math.round((parseTimeToSeconds(end) - parseTimeToSeconds(start)) / 60);
+    }
+
+    // =========================================================================
+    // 4. AUTO-DETECT SCHEDULE
+    // =========================================================================
+    function detectScheduleId(adjDate) {
+      const iso = toISODate(adjDate);
+      if (SCHEDULES.minimum.dates.includes(iso)) return { id: 'minimum', reason: 'Minimum Day (Special Date)' };
+      if (SCHEDULES.earlyAdvisory.dates.includes(iso)) return { id: 'earlyAdvisory', reason: 'Early Release – Advisory' };
+      if (SCHEDULES.earlyTutorial.dates.includes(iso)) return { id: 'earlyTutorial', reason: 'Early Release – Tutorial' };
+
+      const day = adjDate.getDay(); // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+      if (day === 2 || day === 4) return { id: 'tueThu', reason: 'Auto-detected (Tue/Thu)' };
+      if (day === 3) return { id: 'wed', reason: 'Auto-detected (Wednesday)' };
+      if (day === 0 || day === 6) return { id: 'monFri', reason: 'Weekend • Previewing Mon/Fri' };
+      return { id: 'monFri', reason: 'Auto-detected (Mon/Fri)' };
+    }
+
+    // =========================================================================
+    // 5. WEB AUDIO API BELL CHIME
+    // =========================================================================
+    function playBellChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const playTone = (freq, startOffset, duration, gainVal) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.0001, now + startOffset);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + startOffset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + duration + 0.05);
+        };
+
+        // Pleasant two-note school chime
+        playTone(659.25, 0, 0.9, 0.15);   // E5
+        playTone(523.25, 0.45, 1.3, 0.15); // C5
+      } catch (e) {
+        // Ignore audio context autoplay errors
+      }
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING
+    // =========================================================================
+    function renderSchedulePills(activeId) {
+      const container = document.getElementById('schedulePills');
+      container.innerHTML = SCHEDULE_ORDER.map((id) => {
+        const s = SCHEDULES[id];
+        const isActive = id === activeId;
+        const baseClasses = 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all border';
+        const activeClasses = isActive
+          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
+        return `<button type="button" data-schedule-id="${id}" class="${baseClasses} ${activeClasses}">${s.shortLabel}</button>`;
+      }).join('');
+
+      container.querySelectorAll('button[data-schedule-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          manualScheduleId = btn.dataset.scheduleId;
+          saveAllSettings();
+          updateUI();
+        });
+      });
+    }
+
+    function getTypeAccent(type) {
+      if (type === 'break') {
+        return {
+          bar: 'bg-emerald-500',
+          dot: 'bg-emerald-500',
+          pill: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+          rowActive: 'bg-emerald-50 dark:bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/40',
+        };
+      }
+      if (type === 'support') {
+        return {
+          bar: 'bg-amber-500',
+          dot: 'bg-amber-500',
+          pill: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+          rowActive: 'bg-amber-50 dark:bg-amber-500/10 ring-1 ring-inset ring-amber-500/40',
+        };
+      }
+      return {
+        bar: 'bg-indigo-500',
+        dot: 'bg-indigo-500',
+        pill: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300',
+        rowActive: 'bg-indigo-50 dark:bg-indigo-500/10 ring-1 ring-inset ring-indigo-500/40',
+      };
+    }
+
+    function renderScheduleTable(schedule, activeIndex) {
+      const tbody = document.getElementById('scheduleTableBody');
+      tbody.innerHTML = schedule.periods
+        .map((p, idx) => {
+          const isActive = idx === activeIndex;
+          const accent = getTypeAccent(p.type);
+          const duration = getDurationMinutes(p.start, p.end);
+          return `
+            <div class="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 transition-colors ${isActive ? accent.rowActive : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${accent.dot} ${isActive ? 'animate-pulse' : 'opacity-70'}"></span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm sm:text-base font-bold truncate ${isActive ? 'text-slate-900 dark:text-white' : 'text-slate-800 dark:text-slate-200'}">
+                      ${p.name}
+                    </span>
+                    ${isActive ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${accent.pill}">Now</span>` : ''}
+                  </div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">
+                    ${duration} min
+                  </div>
+                </div>
+              </div>
+              <div class="text-right tabular-nums text-xs sm:text-sm font-semibold ${isActive ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300'} shrink-0">
+                ${format12HourTime(p.start)} – ${format12HourTime(p.end)}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function updateOffsetUI() {
+      const badge = document.getElementById('offsetBadge');
+      document.getElementById('offsetValueLabel').textContent = formatOffsetLabel(offsetSeconds);
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${offsetSeconds === 0 ? 'bg-slate-400' : 'bg-amber-500 animate-pulse'}"></span>${formatBadgeText(offsetSeconds)}`;
+    }
+
+    function updateSoundUI() {
+      const onIcon = document.getElementById('soundIconOn');
+      const offIcon = document.getElementById('soundIconOff');
+      const label = document.getElementById('soundLabel');
+      if (soundEnabled) {
+        onIcon.classList.remove('hidden');
+        offIcon.classList.add('hidden');
+        label.textContent = 'Chime On';
+      } else {
+        onIcon.classList.add('hidden');
+        offIcon.classList.remove('hidden');
+        label.textContent = 'Chime Off';
+      }
+    }
+
+    function updateThemeUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('themeIconSun').classList.toggle('hidden', !isDark);
+      document.getElementById('themeIconMoon').classList.toggle('hidden', isDark);
+    }
+
+    // =========================================================================
+    // 7. MAIN TICK LOOP
+    // =========================================================================
+    function updateUI() {
+      const realNow = new Date();
+      const adjNow = getAdjustedDate();
+
+      // Update clocks & date
+      document.getElementById('bellClockDisplay').textContent = formatClock(adjNow);
+      document.getElementById('realClockDisplay').textContent = formatClock(realNow);
+      document.getElementById('dateSubtitle').textContent =
+        '2026–2027 Schedule • ' +
+        adjNow.toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+
+      // Resolve schedule
+      const detected = detectScheduleId(adjNow);
+      const activeId = manualScheduleId || detected.id;
+      const schedule = SCHEDULES[activeId];
+
+      document.getElementById('scheduleTitle').textContent = schedule.title;
+      document.getElementById('scheduleMeta').textContent = manualScheduleId
+        ? `Manual preview • Today is ${detected.reason}`
+        : detected.reason;
+      document.getElementById('autoDetectBtn').classList.toggle('hidden', !manualScheduleId);
+
+      renderSchedulePills(activeId);
+
+      // Compute current time in seconds since midnight (using adjusted clock)
+      const nowSec = adjNow.getHours() * 3600 + adjNow.getMinutes() * 60 + adjNow.getSeconds();
+      const periods = schedule.periods;
+
+      let activeIndex = -1;
+      let statusText = '';
+      let currentName = '';
+      let currentSub = '';
+      let rangeText = '--:-- – --:--';
+      let remainingSec = 0;
+      let progressPct = 0;
+      let nextName = '—';
+      let nextTime = '—';
+      let barClass = 'bg-indigo-500';
+      let statusClass = 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300';
+      let currentPeriodKey = 'none';
+
+      const firstStart = parseTimeToSeconds(periods[0].start);
+      const lastEnd = parseTimeToSeconds(periods[periods.length - 1].end);
+
+      if (nowSec < firstStart) {
+        // Before School
+        statusText = 'Before School';
+        currentName = 'School Starts Soon';
+        currentSub = `Countdown until ${periods[0].name}`;
+        rangeText = `Starts ${format12HourTime(periods[0].start)}`;
+        remainingSec = firstStart - nowSec;
+        progressPct = 0;
+        nextName = periods[0].name;
+        nextTime = `${format12HourTime(periods[0].start)} – ${format12HourTime(periods[0].end)}`;
+        statusClass = 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+        currentPeriodKey = 'before';
+      } else if (nowSec >= lastEnd) {
+        // After School
+        statusText = 'Dismissed';
+        currentName = 'School Day Complete';
+        currentSub = 'No more bells for today';
+        rangeText = `Ended ${format12HourTime(periods[periods.length - 1].end)}`;
+        remainingSec = 0;
+        progressPct = 100;
+        nextName = `Tomorrow: ${periods[0].name}`;
+        nextTime = format12HourTime(periods[0].start);
+        statusClass = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+        currentPeriodKey = 'after';
+      } else {
+        // During school day: either in a period or in passing period
+        let foundInPeriod = false;
+        for (let i = 0; i < periods.length; i++) {
+          const p = periods[i];
+          const pStart = parseTimeToSeconds(p.start);
+          const pEnd = parseTimeToSeconds(p.end);
+
+          if (nowSec >= pStart && nowSec < pEnd) {
+            activeIndex = i;
+            foundInPeriod = true;
+            const accent = getTypeAccent(p.type);
+            statusText = p.type === 'break' ? 'Break Time' : p.type === 'support' ? 'Advisory / Tutorial' : 'In Session';
+            statusClass = accent.pill;
+            barClass = accent.bar;
+            currentName = p.name;
+            currentSub = 'Time remaining until bell';
+            rangeText = `${format12HourTime(p.start)} – ${format12HourTime(p.end)}`;
+            remainingSec = pEnd - nowSec;
+            const totalDur = pEnd - pStart;
+            progressPct = Math.min(100, Math.max(0, ((nowSec - pStart) / totalDur) * 100));
+
+            if (i + 1 < periods.length) {
+              const np = periods[i + 1];
+              nextName = np.name;
+              nextTime = `${format12HourTime(np.start)} – ${format12HourTime(np.end)}`;
+            } else {
+              nextName = 'Dismissal';
+              nextTime = format12HourTime(p.end);
+            }
+            currentPeriodKey = `${activeId}-${i}`;
+            break;
+          }
+        }
+
+        if (!foundInPeriod) {
+          // Passing period
+          for (let i = 0; i < periods.length - 1; i++) {
+            const prevEnd = parseTimeToSeconds(periods[i].end);
+            const nextStart = parseTimeToSeconds(periods[i + 1].start);
+            if (nowSec >= prevEnd && nowSec < nextStart) {
+              const np = periods[i + 1];
+              statusText = 'Passing Period';
+              statusClass = 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300';
+              barClass = 'bg-amber-500';
+              currentName = `Head to ${np.name}`;
+              currentSub = `Passing time until ${format12HourTime(np.start)}`;
+              rangeText = `${format12HourTime(periods[i].end)} – ${format12HourTime(np.start)}`;
+              remainingSec = nextStart - nowSec;
+              const totalDur = nextStart - prevEnd;
+              progressPct = Math.min(100, Math.max(0, ((nowSec - prevEnd) / totalDur) * 100));
+              nextName = np.name;
+              nextTime = `${format12HourTime(np.start)} – ${format12HourTime(np.end)}`;
+              currentPeriodKey = `${activeId}-passing-${i}`;
+              break;
+            }
+          }
+        }
+      }
+
+      // Play chime when transitioning out of a period
+      if (lastPeriodKey !== null && lastPeriodKey !== currentPeriodKey && !lastPeriodKey.startsWith('before') && !lastPeriodKey.startsWith('after')) {
+        playBellChime();
+      }
+      lastPeriodKey = currentPeriodKey;
+
+      // Apply DOM updates
+      const statusPill = document.getElementById('statusPill');
+      statusPill.textContent = statusText;
+      statusPill.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${statusClass}`;
+
+      document.getElementById('currentRangeBadge').textContent = rangeText;
+      document.getElementById('currentPeriodName').textContent = currentName;
+      document.getElementById('currentSubtext').textContent = currentSub;
+      document.getElementById('countdownDisplay').textContent = formatCountdown(remainingSec);
+      document.getElementById('countdownLabel').textContent =
+        remainingSec >= 3600 ? 'Hours : Minutes : Seconds' : 'Minutes : Seconds';
+
+      const progressBar = document.getElementById('progressBar');
+      progressBar.className = `h-full rounded-full transition-all duration-500 ease-out ${barClass}`;
+      progressBar.style.width = `${progressPct.toFixed(1)}%`;
+
+      document.getElementById('elapsedLabel').textContent = `${Math.round(progressPct)}% elapsed`;
+      const minLeft = Math.ceil(remainingSec / 60);
+      document.getElementById('remainingLabel').textContent =
+        remainingSec === 0 ? 'Done' : `${minLeft} min left`;
+
+      document.getElementById('nextPeriodName').textContent = nextName;
+      document.getElementById('nextPeriodTime').textContent = nextTime;
+
+      renderScheduleTable(schedule, activeIndex);
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & INIT
+    // =========================================================================
+    document.querySelectorAll('.offset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        offsetSeconds += Number(btn.dataset.offsetDelta);
+        saveAllSettings();
+        updateOffsetUI();
+        updateUI();
+      });
+    });
+
+    document.getElementById('resetOffsetBtn').addEventListener('click', () => {
+      offsetSeconds = 60;
+      saveAllSettings();
+      updateOffsetUI();
+      updateUI();
+    });
+
+    document.getElementById('autoDetectBtn').addEventListener('click', () => {
+      manualScheduleId = null;
+      saveAllSettings();
+      updateUI();
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      saveAllSettings();
+      updateSoundUI();
+    });
+
+    document.getElementById('testChimeBtn').addEventListener('click', () => {
+      const prev = soundEnabled;
+      soundEnabled = true;
+      playBellChime();
+      soundEnabled = prev;
+    });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      applyBackgroundUI();
+      saveAllSettings();
+      updateThemeUI();
+    });
+
+    // Settings Modal Controls
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettings = () => {
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+      renderFontList();
+    };
+    const closeSettings = () => {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    };
+
+    document.getElementById('settingsBtn').addEventListener('click', openSettings);
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+    document.getElementById('settingsBackdrop').addEventListener('click', closeSettings);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !settingsModal.classList.contains('hidden')) closeSettings();
+    });
+
+    // Font Search & Custom Load
+    document.getElementById('fontSearchInput').addEventListener('input', renderFontList);
+    document.getElementById('fontSearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const val = e.target.value.trim();
+        if (val) {
+          loadGoogleFont(val);
+          renderFontList();
+          saveAllSettings();
+        }
+      }
+    });
+    document.getElementById('applyCustomFontBtn').addEventListener('click', () => {
+      const val = document.getElementById('fontSearchInput').value.trim();
+      if (val) {
+        loadGoogleFont(val);
+        renderFontList();
+        saveAllSettings();
+      }
+    });
+
+    // Font Category Filter
+    document.querySelectorAll('.font-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFontCategory = btn.dataset.cat;
+        document.querySelectorAll('.font-cat-btn').forEach((b) => {
+          const isAct = b.dataset.cat === activeFontCategory;
+          b.className = `font-cat-btn px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 ${
+            isAct
+              ? 'bg-indigo-600 text-white'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+          }`;
+        });
+        renderFontList();
+      });
+    });
+
+    // Custom Background Upload & Controls
+    document.getElementById('bgFileInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const notice = document.getElementById('bgNotice');
+      notice.classList.add('hidden');
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        bgImageDataUrl = reader.result;
+        applyBackgroundUI();
+        saveAllSettings();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('removeBgBtn').addEventListener('click', () => {
+      bgImageDataUrl = '';
+      document.getElementById('bgNotice').classList.add('hidden');
+      applyBackgroundUI();
+      saveAllSettings();
+    });
+
+    document.getElementById('bgOverlaySlider').addEventListener('input', (e) => {
+      bgOverlayOpacity = Number(e.target.value);
+      applyBackgroundUI();
+      saveAllSettings();
+    });
+
+    document.getElementById('bgBlurSlider').addEventListener('input', (e) => {
+      bgBlurPx = Number(e.target.value);
+      applyBackgroundUI();
+      saveAllSettings();
+    });
+
+    document.getElementById('bgFitSelect').addEventListener('change', (e) => {
+      bgFit = e.target.value;
+      applyBackgroundUI();
+      saveAllSettings();
+    });
+
+    // Auto-Save Toggle & Reset All
+    const autoSaveToggle = document.getElementById('autoSaveToggle');
+    autoSaveToggle.checked = autoSaveEnabled;
+    autoSaveToggle.addEventListener('change', () => {
+      autoSaveEnabled = autoSaveToggle.checked;
+      try {
+        localStorage.setItem('bellAutoSave', String(autoSaveEnabled));
+      } catch (e) {}
+      if (autoSaveEnabled) saveAllSettings(true);
+    });
+
+    document.getElementById('resetAllSettingsBtn').addEventListener('click', () => {
+      offsetSeconds = 60;
+      manualScheduleId = null;
+      soundEnabled = true;
+      selectedFont = 'Inter';
+      bgImageDataUrl = '';
+      bgOverlayOpacity = 40;
+      bgBlurPx = 0;
+      bgFit = 'cover';
+      autoSaveEnabled = true;
+      autoSaveToggle.checked = true;
+      document.documentElement.classList.add('dark');
+      document.getElementById('bgNotice').classList.add('hidden');
+      document.getElementById('fontSearchInput').value = '';
+
+      try {
+        localStorage.removeItem('bellAutoSave');
+        localStorage.removeItem('bellOffsetSeconds');
+        localStorage.removeItem('bellSoundEnabled');
+        localStorage.removeItem('bellTheme');
+        localStorage.removeItem('bellManualSchedule');
+        localStorage.removeItem('bellFont');
+        localStorage.removeItem('bellBgImage');
+        localStorage.removeItem('bellBgOverlay');
+        localStorage.removeItem('bellBgBlur');
+        localStorage.removeItem('bellBgFit');
+      } catch (e) {}
+
+      loadGoogleFont('Inter');
+      applyBackgroundUI();
+      renderFontList();
+      updateOffsetUI();
+      updateSoundUI();
+      updateThemeUI();
+      updateUI();
+      showSaveToast('Settings Reset');
+    });
+
+    // Boot
+    loadGoogleFont(selectedFont);
+    applyBackgroundUI();
+    updateOffsetUI();
+    updateSoundUI();
+    updateThemeUI();
+    updateUI();
+    setInterval(updateUI, 1000);
+  </script>
+</body>
+</html>
